@@ -1,0 +1,857 @@
+
+Search
+
+Get app
+Write
+Sign up
+
+Sign in
+
+
+Unknown user
+
+Jalismahamud
+Jalismahamud
+I help businesses automate & digitise with Laravel + Vue.js web apps. On Medium I break down how real systems are built. Open to freelance projects.
+
+Follow writer
+
+Press enter or click to view image in full size
+
+Qdrant
+
+Artificial Intelligence
+
+Rags
+
+Machine Learning
+
+Python
+
+Vector Databases Explained: From Basic to Advanced with Qdrant
+Jalismahamud
+Jalismahamud
+
+Follow
+6 min read
+·
+Nov 14, 2026
+11
+
+
+
+
+Understanding Embeddings, Semantic Search, Similarity Metrics, HNSW, Hybrid Search, and RAG.
+
+Introduction
+Traditional databases are excellent for storing and retrieving structured information. But what happens when we want to search based on meaning instead of exact keywords?
+
+Imagine a user searches:
+
+“How can I improve my application’s performance?”
+
+Our database contains an article titled:
+
+“Laravel Query Optimization Techniques”
+
+A traditional SQL LIKE query may not understand the relationship between these two sentences.
+
+This is where Vector Databases come in.
+
+Vector databases allow applications to retrieve information based on semantic similarity rather than relying only on exact keyword matching.
+
+Let’s explore how they work using Qdrant.
+
+1. What Is a Vector?
+A vector is simply a collection of numerical values.
+
+vector = [0.25, 0.48, 0.12, 0.89]
+In machine learning, embedding models convert text, images, or other data into numerical vectors.
+
+For example:
+
+"Laravel is a PHP framework"
+          |
+          v
+     Embedding Model
+          |
+          v
+[0.12, 0.45, 0.78, 0.21, ...]
+These numerical representations capture semantic information.
+
+Sentences with similar meanings generally produce vectors that are close to each other in the embedding space.
+
+2. What Is a Vector Database?
+A Vector Database is a specialized database designed to store, index, and search high-dimensional vectors efficiently.
+
+A typical vector record contains three components:
+
+ID: Unique record identifier.
+Vector: Numerical representation of the data.
+Payload: Additional metadata.
+Example:
+
+{
+  "id": 101,
+  "vector": [0.12, 0.45, 0.78],
+  "payload": {
+    "title": "Laravel API Development",
+    "category": "Programming"
+  }
+}
+Unlike traditional databases, vector databases retrieve records based on similarity.
+
+Popular vector databases include Qdrant, Pinecone, Weaviate, Milvus, and Chroma.
+
+3. Understanding Embeddings
+Embeddings are the foundation of vector search.
+
+An embedding model converts information into a fixed-dimensional numerical representation.
+
+Popular options include:
+
+OpenAI Embeddings
+Sentence Transformers
+Hugging Face
+Google Gemini Embeddings
+Let’s generate embeddings using Python.
+
+Install the package:
+
+pip install sentence-transformers
+Example:
+
+from sentence_transformers import SentenceTransformer
+
+model = SentenceTransformer(
+    "all-MiniLM-L6-v2"
+)
+sentences = [
+    "Laravel is a PHP framework",
+    "Building REST APIs with Laravel",
+    "Django is a Python framework"
+]
+embeddings = model.encode(sentences)
+print(embeddings.shape)
+This model generates 384-dimensional vectors.
+
+Remember: your vector database collection must use the same dimensions as your embedding model.
+
+4. What Is Qdrant?
+<Qdrant>Qdrant</Qdrant> is an open-source vector database designed for efficient similarity search.
+
+It provides:
+
+Vector storage and retrieval
+Semantic search
+Metadata filtering
+Hybrid search
+HNSW indexing
+Quantization
+Distributed deployment
+It is particularly useful for AI chatbots, recommendation engines, semantic search, and RAG applications.
+
+Official website: https://qdrant.tech/
+
+5. Installing Qdrant
+The easiest way to run Qdrant locally is through Docker.
+
+docker run -p 6333:6333 -p 6334:6334 qdrant/qdrant
+Qdrant dashboard:
+
+http://localhost:6333/dashboard
+Install the Python client:
+
+pip install qdrant-client sentence-transformers
+For production, configure authentication and network security rather than exposing an unsecured instance.
+
+6. Creating a Collection
+A collection is similar to a table in a traditional relational database.
+
+Let’s create a collection for programming articles.
+
+from qdrant_client import QdrantClient, models
+client = QdrantClient(
+    url="http://localhost:6333"
+)
+client.create_collection(
+    collection_name="articles",
+    vectors_config=models.VectorParams(
+        size=384,
+        distance=models.Distance.COSINE
+    )
+)
+Here:
+
+size=384: Vector dimensions.
+COSINE: Similarity calculation method.
+articles: Collection name.
+Qdrant stores individual records as Points, containing IDs, vectors, and optional payloads.
+
+7. Storing and Searching Vectors
+Let’s store some article embeddings.
+
+from sentence_transformers import SentenceTransformer
+from qdrant_client import models
+
+model = SentenceTransformer(
+    "all-MiniLM-L6-v2"
+)
+articles = [
+    {
+        "id": 1,
+        "title": "Laravel API Development",
+        "content": "Building REST APIs using Laravel."
+    },
+    {
+        "id": 2,
+        "title": "Database Optimization",
+        "content": "Improving database performance using indexing."
+    }
+]
+points = []
+for article in articles:
+    vector = model.encode(
+        article["content"]
+    ).tolist()
+    points.append(
+        models.PointStruct(
+            id=article["id"],
+            vector=vector,
+            payload=article
+        )
+    )
+client.upsert(
+    collection_name="articles",
+    points=points
+)
+Now let’s implement semantic search.
+
+query = "How to make database queries faster?"
+
+query_vector = model.encode(query).tolist()
+results = client.query_points(
+    collection_name="articles",
+    query=query_vector,
+    limit=3,
+    with_payload=True
+).points
+for result in results:
+    print(result.payload)
+    print("Score:", result.score)
+Even though the query uses different words, Qdrant can retrieve semantically related articles.
+
+8. Understanding Similarity Metrics
+Vector databases use mathematical techniques to measure similarity.
+
+Three common metrics are:
+
+Get Jalismahamud’s stories in your inbox
+Join Medium for free to get updates from this writer.
+
+Enter your email
+Subscribe
+
+Remember me for faster sign in
+
+Cosine Similarity
+
+Measures the angle between two vectors.
+
+[
+\text{Cosine}(A,B)=
+\frac{A\cdot B}{|A||B|}
+]
+
+Euclidean Distance
+
+Measures the straight-line distance between vectors.
+
+[
+d(A,B)=\sqrt{\sum(A_i-B_i)²}
+]
+
+Dot Product
+
+Calculates the sum of corresponding vector multiplications.
+
+[
+A\cdot B=\sum A_iB_i
+]
+
+The appropriate metric depends on how your embedding model was trained. Always follow its recommendations.
+
+9. Metadata Filtering
+Sometimes semantic similarity alone is not enough.
+
+For example, an e-commerce application may need to find similar products within a specific category.
+
+Qdrant supports metadata filtering.
+
+results = client.query_points(
+    collection_name="articles",
+    query=query_vector,
+    query_filter=models.Filter(
+        must=[
+            models.FieldCondition(
+                key="category",
+                match=models.MatchValue(
+                    value="Backend"
+                )
+            )
+        ]
+    ),
+    limit=5,
+    with_payload=True
+).points
+For frequently filtered fields, Qdrant also supports payload indexes to improve filtering performance.
+
+client.create_payload_index(
+    collection_name="articles",
+    field_name="category",
+    field_schema=models.PayloadSchemaType.KEYWORD
+)
+10. Advanced Concepts: HNSW, Hybrid Search & Quantization
+These concepts are important when building production-level vector search systems.
+
+HNSW Indexing
+HNSW stands for Hierarchical Navigable Small World.
+
+It is a graph-based approximate nearest neighbor search algorithm.
+
+Instead of comparing every vector, HNSW navigates through connected vector nodes to find relevant results efficiently.
+
+Important parameters:
+
+M: Controls graph connections.
+ef_construct: Controls graph construction quality.
+hnsw_ef: Controls search accuracy and performance.
+Higher search effort can improve recall but may increase latency.
+
+Hybrid Search
+Dense vector search understands semantic meaning, but sometimes exact keyword matching is equally important.
+
+For example:
+
+“Laravel 13.30.1 installation guide”
+
+Hybrid Search combines dense vector retrieval with sparse or lexical retrieval.
+
+This is useful for:
+
+Technical documentation
+Product discovery
+Enterprise search
+Knowledge bases
+Qdrant supports hybrid retrieval and Reciprocal Rank Fusion (RRF).
+
+Quantization
+Quantization reduces the memory required to store vectors by using lower-precision representations.
+
+Qdrant supports:
+
+Scalar Quantization
+Binary Quantization
+Product Quantization
+It can reduce memory consumption and improve search efficiency, although it may introduce some accuracy trade-offs.
+
+11. Vector Databases and RAG
+One of the most important applications of vector databases is RAG.
+
+RAG stands for Retrieval-Augmented Generation.
+
+It combines information retrieval with Large Language Models (LLMs).
+
+Imagine building an AI chatbot that answers questions using company documents.
+
+The workflow looks like this:
+
+Company Documents
+       |
+       v
+   Text Chunking
+       |
+       v
+ Embedding Model
+       |
+       v
+   Qdrant Database
+       |
+       |
+   User Question
+       |
+       v
+  Query Embedding
+       |
+       v
+   Vector Search
+       |
+       v
+ Relevant Documents
+       |
+       v
+    LLM + Context
+       |
+       v
+   AI Generated Answer
+The process:
+
+Extract text from documents.
+Divide documents into smaller chunks.
+Generate embeddings.
+Store embeddings in Qdrant.
+Convert user questions into vectors.
+Retrieve relevant document chunks.
+Send retrieved context to an LLM.
+Generate the final response.
+An important distinction: Qdrant retrieves relevant information; the LLM generates the answer.
+
+12. Vector Database vs Traditional Database
+Do vector databases replace traditional databases?
+
+No. They solve different problems.
+
+Traditional DatabaseVector DatabaseMySQL, PostgreSQL Qdrant, MilvusStructured recordsVector embeddingsExact matchingSimilarity searchTransactionsSemantic retrievalRelational queriesVector queries
+
+For an e-commerce application:
+
+MySQL stores products, prices, inventory, orders, and payments.
+Qdrant stores product embeddings for semantic search and recommendations.
+Using both technologies together can create a powerful application architecture.
+
+13. Common Mistakes Developers Should Avoid
+Choosing an unsuitable embedding model.
+Using incorrect vector dimensions.
+Ignoring document chunking strategies.
+Selecting the wrong similarity metric.
+Ignoring metadata filtering.
+Not evaluating search relevance and recall.
+Exposing vector databases without proper security.
+Optimizing HNSW and quantization without performance measurements.
+Conclusion
+Vector databases are changing how modern applications search and retrieve information.
+
+Instead of relying entirely on exact keyword matching, applications can understand semantic relationships and retrieve more relevant information.
+
+Understanding embeddings, similarity metrics, HNSW, hybrid search, quantization, and RAG gives developers a strong foundation for building AI-powered applications.
+
+Qdrant is a practical technology to explore these concepts and implement real-world semantic search systems.
+
+The future of search is not just about finding matching words. It’s about understanding meaning.
+
+
+Search
+
+Get app
+Write
+Sign up
+
+Sign in
+
+
+Unknown user
+Come celebrate the year in stories! Our staff-picked 2026 collection is live. Read now
+
+
+
+Ola Oyefolu
+Ola Oyefolu
+Follow writer
+An Exhaustive Guide to Using Pinecone for Vector Databases
+Ola Oyefolu
+Ola Oyefolu
+
+Follow
+6 min read
+·
+Feb 7, 2025
+
+
+
+Vector databases have emerged as a critical component in building and scaling AI applications, enabling efficient storage, retrieval, and querying of vector embeddings. This guide provides a detailed walkthrough of the foundational steps to get started with Pinecone — a vector database platform optimized for embeddings.
+
+Getting Started with Pinecone
+Setting Up Your Pinecone Account
+To begin, create a free Pinecone Starter account at pinecone.io. Once registered, navigate to the “API Keys” section of your dashboard and copy your API key. This key is essential for connecting to the Pinecone service in your applications.
+
+Installing the Pinecone Client
+Ensure you have the Pinecone Python client installed. You can install it via pip:
+
+pip install pinecone-client
+Now, you’re ready to dive into creating and managing vector indexes with Pinecone.
+
+Creating Your First Pinecone Index
+An index in Pinecone serves as a container for vectors, facilitating operations like storage and querying. Pinecone indexes are pod-based, allowing you to choose hardware specifications or leverage serverless configurations for automatic scaling.
+
+Here’s how you can create a simple serverless index:
+
+from pinecone import Pinecone, ServerlessSpec
+
+# Initialize Pinecone with your API key
+pc = Pinecone(api_key="YOUR_API_KEY")
+# Create a serverless index
+pc.create_index(
+    name='my-first-index',
+    dimension=1536,  # Ensure this matches your vector dimensions
+    spec=ServerlessSpec(
+        cloud='aws',
+        region='us-east-1'
+    )
+)
+The dimension parameter specifies the size of your vectors. Ensure this matches the dimensionality of the embeddings you’ll use.
+
+Managing Your Index
+Checking Indexes
+Once created, you can list and inspect your indexes:
+
+# List all indexes
+print(pc.list_indexes())
+Output:
+
+{'indexes': [{'dimension': 1536, 'name': 'my-first-index', 'status': {'state': 'Ready'}}]}
+Connecting to an Index
+To perform operations on an existing index, connect to it:
+
+index = pc.Index('my-first-index')
+Ingesting Vectors
+Vectors — the embeddings — are at the heart of Pinecone. These vectors can be ingested into an index individually or in batches.
+
+Preparing Vectors
+Vectors should follow this structure:
+
+vectors = [
+    {
+        "id": "0",
+        "values": [0.1, 0.2, 0.3, ..., 0.1536],
+        "metadata": {"genre": "fiction", "year": 2021}
+    },
+    {
+        "id": "1",
+        "values": [0.15, 0.25, 0.35, ..., 0.2536],
+        "metadata": {"genre": "non-fiction", "year": 2020}
+    }
+]
+Each vector has a unique id, a values array containing the embedding, and optional metadata for enhanced querying capabilities.
+
+Upserting Vectors
+Use the upsert method to insert or update vectors in the index:
+
+index.upsert(vectors=vectors)
+After upserting, you can verify the total number of vectors in your index:
+
+print(index.describe_index_stats())
+Output:
+
+{
+    'dimension': 1536,
+    'total_vector_count': 2,
+    'namespaces': {'': {'vector_count': 2}}
+}
+Querying Vectors
+Pinecone supports two main types of operations:
+
+Fetching vectors by their IDs.
+Querying vectors to find the most semantically similar matches.
+Fetching Vectors by ID
+To retrieve specific vectors, use the fetch method:
+
+result = index.fetch(ids=['0', '1'])
+print(result)
+Output:
+
+{
+    'namespace': '',
+    'vectors': {
+        '0': {
+            'id': '0',
+            'values': [0.1, 0.2, 0.3, ..., 0.1536],
+            'metadata': {"genre": "fiction", "year": 2021}
+        },
+        '1': {
+            'id': '1',
+            'values': [0.15, 0.25, 0.35, ..., 0.2536],
+            'metadata': {"genre": "non-fiction", "year": 2020}
+        }
+    }
+}
+Querying for Similarity
+To find the top-k similar vectors to an input vector, use the query method:
+
+query_vector = [0.1, 0.2, 0.3, ..., 0.1536]
+results = index.query(
+    vector=query_vector,
+    top_k=3,
+    include_metadata=True
+)
+
+for match in results['matches']:
+    print(f"ID: {match['id']}, Score: {match['score']}, Metadata: {match['metadata']}")
+Deleting an Index
+When an index is no longer needed, you can delete it to free up resources:
+
+pc.delete_index('my-first-index')
+Confirm the deletion:
+
+print(pc.list_indexes())
+Output:
+
+{'indexes': []}
+Retrieving Vectors from Pinecone
+Pinecone provides powerful tools for retrieving vectors stored in your indexes. These tools include fetching specific vectors by ID and querying vectors for similarity-based operations.
+
+Fetching Vectors by ID
+Fetching allows you to retrieve specific vectors using their unique IDs. This is particularly useful for looking up individual embeddings and their associated metadata.
+
+Example:
+
+# Fetch vectors by ID
+result = index.fetch(ids=['0', '1'])
+
+# Print the result
+print(result)
+Expected Output:
+
+{
+    'namespace': '',
+    'vectors': {
+        '0': {
+            'id': '0',
+            'values': [0.1, 0.2, 0.3, ..., 0.1536],
+            'metadata': {"genre": "fiction", "year": 2021}
+        },
+        '1': {
+            'id': '1',
+            'values': [0.15, 0.25, 0.35, ..., 0.2536],
+            'metadata': {"genre": "non-fiction", "year": 2020}
+        }
+    }
+}
+For fetching vectors from a specific namespace, include the namespace parameter:
+
+result = index.fetch(ids=['0', '1'], namespace='namespace1')
+print(result)
+Querying Vectors for Similarity
+The querying functionality in Pinecone enables you to find the most semantically similar vectors to a given input vector. This is critical for tasks like semantic search, recommendation systems, and clustering.
+
+Using the .query() Method
+To query vectors, provide an input vector and specify how many top matches (top_k) you want to retrieve.
+
+Example:
+
+# Input vector
+query_vector = [0.1, 0.2, 0.3, ..., 0.1536]
+Expected Output:
+
+ID: 1, Score: 0.98, Metadata: {"genre": "fiction", "year": 2021}
+ID: 2, Score: 0.95, Metadata: {"genre": "non-fiction", "year": 2020}
+ID: 3, Score: 0.93, Metadata: {"genre": "science", "year": 2019}
+Querying with Metadata Filters
+Metadata filtering allows you to refine your queries based on specific attributes, reducing the search space and improving efficiency.
+
+Get Ola Oyefolu’s stories in your inbox
+Join Medium for free to get updates from this writer.
+
+Enter your email
+Subscribe
+
+Remember me for faster sign in
+
+Example:
+
+# Query with metadata filtering
+results = index.query(
+    vector=query_vector,
+    top_k=3,
+    include_metadata=True,
+    filter={
+        "genre": {"$eq": "fiction"},
+        "year": {"$gte": 2020}
+    }
+)
+
+# Print the filtered results
+for match in results['matches']:
+    print(f"ID: {match['id']}, Score: {match['score']}, Metadata: {match['metadata']}")
+Supported filter operators include:
+
+$eq: Equal to
+$ne: Not equal to
+$gt: Greater than
+$gte: Greater than or equal to
+$lt: Less than
+$lte: Less than or equal to
+$in: In array
+$nin: Not in array
+Optimizing Query Performance
+Understanding Read Units (RUs)
+Querying and fetching consume resources known as Read Units (RUs). Optimizing your queries can reduce RU consumption and improve performance.
+
+Fetching: 1 RU per 10 records.
+Querying: Dependent on the number of records, dimensionality, and metadata size.
+Adjusting the Distance Metric
+Pinecone supports multiple distance metrics to calculate similarity between vectors:
+
+cosine
+euclidean
+dotproduct
+Set the metric during index creation:
+
+pc.create_index(
+    name='custom-index',
+    dimension=1536,
+    metric='dotproduct',
+    spec=ServerlessSpec(
+        cloud='aws',
+        region='us-east-1'
+    )
+)
+Deleting Vectors
+Deleting Specific Vectors
+To remove specific vectors from your index, use the delete method:
+
+index.delete(ids=['0', '1'])
+Deleting by Metadata
+You can also delete vectors based on metadata filters:
+
+index.delete(
+    filter={"genre": {"$eq": "fiction"}}
+)
+Clearing an Entire Namespace
+To delete all vectors in a namespace:
+
+index.delete(delete_all=True, namespace='namespace1')
+Note: Deleting a namespace also removes the namespace itself.
+
+Optimizing Vector Upserts
+Efficiently ingesting data into Pinecone is critical for handling large datasets. Pinecone provides support for batching upserts, enabling you to upload vectors in manageable chunks.
+
+Understanding Batching
+When upserting vectors, exceeding size or rate limits can slow down performance. Batching splits requests into smaller chunks to avoid these limitations.
+
+Example: Define a chunking function to batch vectors.
+
+from itertools import islice
+
+def chunks(iterable, batch_size=100):
+    it = iter(iterable)
+    chunk = tuple(islice(it, batch_size))
+    while chunk:
+        yield chunk
+        chunk = tuple(islice(it, batch_size))
+Sequential Batching
+This approach sends requests one at a time. It’s simple but can be slow for large datasets.
+
+pc = Pinecone(api_key="YOUR_API_KEY")
+index = pc.Index('my-index')
+
+for chunk in chunks(vectors, batch_size=100):
+    index.upsert(vectors=chunk)
+Parallel Batching
+For better performance, use multithreading to process batches in parallel.
+
+pc = Pinecone(api_key="YOUR_API_KEY", pool_threads=30)
+
+with pc.Index('my-index', pool_threads=30) as index:
+    async_results = [index.upsert(vectors=chunk, async_req=True)
+                     for chunk in chunks(vectors, batch_size=100)]
+    [result.get() for result in async_results]
+Leveraging Multitenancy with Namespaces
+Multitenancy allows you to serve multiple clients while keeping their data isolated. Pinecone supports this through namespaces, enabling you to separate datasets without creating multiple indexes.
+
+Creating Namespaces
+Namespaces are created automatically when you upsert vectors with a namespace parameter.
+
+index.upsert(
+    vectors=vector_set1,
+    namespace="namespace1"
+)
+
+index.upsert(
+    vectors=vector_set2,
+    namespace="namespace2"
+)
+Inspecting Namespaces
+You can inspect the contents of your namespaces using the describe_index_stats method:
+
+stats = index.describe_index_stats()
+print(stats)
+Expected Output:
+
+{
+    'namespaces': {
+        'namespace1': {'vector_count': 1000},
+        'namespace2': {'vector_count': 2000}
+    },
+    'total_vector_count': 3000
+}
+Querying within a Namespace
+When querying, specify the namespace to limit your search:
+
+results = index.query(
+    vector=query_vector,
+    top_k=3,
+    namespace='namespace1',
+    include_metadata=True
+)
+Semantic Search Applications
+Semantic search is a powerful use case for Pinecone. It involves embedding documents and user queries, then querying the index for the most relevant matches.
+
+Setting Up for Semantic Search
+Combine Pinecone with an embedding model (e.g., OpenAI) to perform semantic search.
+
+from openai import OpenAI
+
+# Initialize clients
+client = OpenAI(api_key="OPENAI_API_KEY")
+pc = Pinecone(api_key="PINECONE_API_KEY")
+# Create an index
+pc.create_index(
+    name="semantic-search-index",
+    dimension=1536,
+    spec=ServerlessSpec(cloud='aws', region='us-east-1')
+)
+index = pc.Index("semantic-search-index")
+Ingesting Data for Search
+Use embeddings from your model to upsert data into Pinecone:
+
+from uuid import uuid4
+import numpy as np
+
+# Generate embeddings
+texts = ["Document 1 text", "Document 2 text"]
+embeddings = [np.random.rand(1536).tolist() for _ in texts]
+# Upsert data
+vectors = [
+    {
+        "id": str(uuid4()),
+        "values": embed,
+        "metadata": {"text": text}
+    }
+    for embed, text in zip(embeddings, texts)
+]
+index.upsert(vectors=vectors)
+Querying for Semantic Matches
+Embed the user query and search for the most similar documents:
+
+query = "Find documents about AI"
+query_response = client.embeddings.create(input=query, model="text-embedding-ada-002")
+query_vector = query_response['data'][0]['embedding']
+
+results = index.query(vector=query_vector, top_k=3, include_metadata=True)
+for match in results['matches']:
+    print(f"Score: {match['score']}, Text: {match['metadata']['text']}")
+Monitoring Index Performance
+Tracking Index Stats
+Monitor the health and capacity of your index with describe_index_stats:
+
+stats = index.describe_index_stats()
+print(stats)
+Deleting Unnecessary Data
+To maintain performance, delete stale vectors or entire namespaces:
+
+# Delete specific vectors
+index.delete(ids=["id1", "id2"])
+
+# Delete all vectors in a namespace
+index.delete(delete_all=True, namespace="namespace1")
+Pinecone simplifies building scalable AI applications with powerful tools for managing and querying embeddings. From creating indexes to advanced querying and performance optimization, it supports features like metadata filtering, multitenancy, and semantic search, enabling efficient, high-performance systems for tasks like recommendation and retrieval-augmented generation.

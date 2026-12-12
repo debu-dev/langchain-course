@@ -69,7 +69,12 @@ This course takes you through building 7 real-world AI agent projects, from simp
    git clone https://github.com/emarco177/langchain-course
    cd langchain-course
    ```
-2. **Choose your learning path**
+2. **Configure environment variables**
+   ```bash
+   cp .env.example .env
+   ```
+   Add your own API keys and settings to `.env`. Never commit `.env`; it is ignored by Git.
+3. **Choose your learning path**
    
    **For branch-based projects:**
    ```bash
@@ -147,4 +152,3 @@ If you find this project helpful, please consider:
 **Built with ❤️ by Eden Marco**
 
 </div>
-
